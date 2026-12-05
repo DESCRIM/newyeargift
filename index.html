@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Year Quest</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="theme-dark">
+  <div id="app">
+    <!-- ЭКРАН РЕГИСТРАЦИИ -->
+    <section id="screen-register" class="screen active">
+      <div class="card">
+        <h1>Создай свой профиль</h1>
+        <p class="subtitle">Придумай ник и укажи почту, чтобы копить XP и открывать награды.</p>
+        
+        <form id="reg-form">
+          <div class="form-group">
+            <label>Никнейм</label>
+            <input type="text" id="username" placeholder="например, danlekzzz" required minlength="3" maxlength="16" pattern="[a-zA-Z0-9]+" />
+            <small>От 3 до 16 символов, латиница и цифры</small>
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="email" placeholder="name@example.com" required />
+            <small>Нужен, чтобы выдавать награды</small>
+          </div>
+          <button type="submit" class="btn-primary full-width">Начать квест →</button>
+        </form>
+        <p class="login-hint">Уже есть профиль? <a href="#" onclick="App.showScreen('screen-login')">Войти</a></p>
+      </div>
+    </section>
+
+    <!-- ЭКРАН ВХОДА (если уже есть профиль) -->
+    <section id="screen-login" class="screen">
+      <div class="card">
+        <h1>Вход</h1>
+        <p class="subtitle">Вернись и продолжи копить XP</p>
+        <div class="form-group">
+          <label>Никнейм</label>
+          <input type="text" id="login-username" placeholder="Твой ник" required />
+        </div>
+        <button onclick="App.login()" class="btn-primary full-width">Войти →</button>
+        <p class="login-hint"><a href="#" onclick="App.showScreen('screen-register')">Нет профиля? Создать</a></p>
+      </div>
+    </section>
+
+    <!-- ГЛАВНЫЙ ЭКРАН (DASHBOARD) -->
+    <section id="screen-dashboard" class="screen">
+      <header class="top-nav">
+        <div class="nav-brand">❄️ Новогодний квест</div>
+        <div class="nav-actions">
+          <button class="btn-icon" onclick="App.showScreen('screen-profile')">👤 Профиль</button>
+          <button class="btn-icon" onclick="App.showScreen('screen-pass')">🎫 Пропуск</button>
+        </div>
+      </header>
+
+      <main class="dashboard-content">
+        <div class="hero-banner">
+          <h2>Собери свой Новый год</h2>
+          <p>Проходи задания, копи XP и открывай награды до 31 декабря.</p>
+          
+          <div class="action-cards">
+            <div class="card card-gold">
+              <div class="card-icon gift">🎁</div>
+              <h3>Забрать бесплатные 100 XP</h3>
+              <p>Нажми, чтобы получить</p>
+              <button class="btn-primary" onclick="App.claimBonusXP()">Получить +100 XP</button>
+            </div>
+
+            <div class="card card-gold">
+              <div class="card-icon clock">⏰</div>
+              <h3>Задание дня</h3>
+              <p id="daily-reward-text">+50 XP • осталось <span id="daily-timer">14:32:10</span></p>
+              <button class="btn-primary" onclick="App.showScreen('screen-task-detail', {id: 'daily'})">К заданию →</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tasks-grid">
+          <h3>Задания</h3>
+          <div id="tasks-list"></div>
+        </div>
+      </main>
+
+      <footer class="bottom-nav">
+        <button class="btn-nav active" onclick="App.showScreen('screen-dashboard')">🏠 Главная</button>
+        <button class="btn-nav" onclick="App.showScreen('screen-profile')">👤 Профиль</button>
+      </footer>
+    </section>
+
+    <!-- ЭКРАН ПРОФИЛЯ -->
+    <section id="screen-profile" class="screen">
+      <header class="top-nav">
+        <button class="btn-icon back-btn" onclick="App.showScreen('screen-dashboard')">← Назад</button>
+        <div class="nav-brand">Профиль</div>
+      </header>
+
+      <div class="profile-card">
+        <div class="avatar-wrapper">
+          <span class="avatar-icon">🎮</span>
+        </div>
+        <h2 id="profile-name" class="profile-name">User</h2>
+        <div class="badge" id="profile-prefix">Префикс • Снежок</div>
+        
+        <div class="stats-row">
+          <div class="stat-item">
+            <span class="stat-val" id="stat-tasks">12</span>
+            <span class="stat-label">Заданий</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-val" id="stat-awards">3</span>
+            <span class="stat-label">Награды</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-val" id="stat-xp">240</span>
+            <span class="stat-label">XP</span>
+          </div>
+        </div>
+
+        <div class="progress-bar-container">
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="xp-bar" style="width: 0%"></div>
+          </div>
+          <div class="progress-text">
+            <span id="xp-current">240</span> / <span id="xp-next">400</span> XP
+            <span class="level-text">до ур. <span id="next-level">4</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="awards-list">
+        <h3>Мои награды</h3>
+        <div id="awards-list"></div>
+      </div>
+
+      <footer class="bottom-nav">
+        <button class="btn-nav" onclick="App.showScreen('screen-dashboard')">🏠 Главная</button>
+        <button class="btn-nav active" onclick="App.showScreen('screen-profile')">👤 Профиль</button>
+      </footer>
+    </section>
+
+    <!-- ЭКРАН НОВОГОДНЕГО ПРОПУСКА -->
+    <section id="screen-pass" class="screen">
+      <header class="top-nav">
+        <button class="btn-icon back-btn" onclick="App.showScreen('screen-dashboard')">← Назад</button>
+        <div class="nav-brand">Новогодний пропуск</div>
+      </header>
+
+      <div class="pass-header">
+        <div class="pass-user-info">
+          <span class="avatar-icon">🎮</span>
+          <div>
+            <span class="pass-name" id="pass-name">User</span>
+            <div class="badge" style="margin-top: 4px;">Уровень <span id="pass-level">3</span></div>
+          </div>
+        </div>
+        <div class="pass-date">до 31.01.2027</div>
+      </div>
+
+      <div class="progress-bar-container">
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="pass-xp-bar" style="width: 0%"></div>
+        </div>
+        <div class="progress-text">
+          <span id="pass-xp-current">240</span> / <span id="pass-xp-next">400</span> XP
+          <span class="level-text">до ур. <span id="pass-next-level">4</span></span>
+        </div>
+      </div>
+
+      <div class="pass-awards">
+        <h3>Награды</h3>
+        <div id="pass-awards-list"></div>
+      </div>
+
+      <footer class="bottom-nav">
+        <button class="btn-nav" onclick="App.showScreen('screen-dashboard')">🏠 Главная</button>
+        <button class="btn-nav active" onclick="App.showScreen('screen-pass')">🎫 Пропуск</button>
+      </footer>
+    </section>
+
+    <!-- ЭКРАН ДЕТАЛЕЙ ЗАДАНИЯ -->
+    <section id="screen-task-detail" class="screen">
+      <header class="top-nav">
+        <button class="btn-icon back-btn" onclick="App.showScreen('screen-dashboard')">← Назад</button>
+        <div class="nav-brand">Задание</div>
+      </header>
+
+      <div class="task-detail-card">
+        <div class="task-type-badge" id="task-type-badge">Старт</div>
+        <h2 id="task-title">Название задания</h2>
+        <p class="task-desc" id="task-desc">Описание задания...</p>
+        
+        <div class="task-reward-box">
+          <span class="reward-icon">✨</span>
+          <span id="task-xp">+50 XP</span>
+        </div>
+
+        <div class="task-steps" id="task-steps">
+          <!-- Шаги генерируются JS -->
+        </div>
+
+        <button id="task-action-btn" class="btn-primary full-width">Выполнить задание</button>
+      </div>
+    </section
+  </div>
+
+  <div id="toast" class="toast hidden">+50 XP ✨</div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
