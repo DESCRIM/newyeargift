@@ -1,72 +1,7 @@
-const ADMIN_PASSWORD = 'admin2026';
-
-const Admin = {
-  init() {
-    const pass = prompt('Введите пароль админа:');
-    if (pass !== ADMIN_PASSWORD) {
-      alert('Доступ запрещен');
-      return;
-    }
-    this.renderUsers();
-  },
-
-  renderUsers() {
-    const tbody = document.getElementById('users-table');
-    tbody.innerHTML = '';
-    
-    // Получаем всех пользователей из localStorage
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key.startsWith('quest_user_')) { // Если будем хранить по ключам
-         // В текущей реализации App.js хранит в одном ключе 'quest_user'. 
-         // Для демо добавим пару фейковых пользователей, если реальных нет.
-      }
-    }
-
-    // Т.к. в App.js мы перезаписываем один ключ, для админки сделаем хитрость:
-    // Покажем текущего пользователя и добавим 3 демо-пользователя для красоты таблицы
-    const currentUserStr = localStorage.getItem('quest_user');
-    if (currentUserStr) {
-      const user = JSON.parse(currentUserStr);
-      this.addRow(tbody, user);
-    }
-
-    // Демо данные
-    const demoUsers = [
-      { username: 'alex_dev', email: 'alex@demo.com', xp: 350, level: 3, tasks: 15 },
-      { username: 'maria_art', email: 'maria@demo.com', xp: 120, level: 2, tasks: 8 },
-      { username: 'ivan_code', email: 'ivan@demo.com', xp: 500, level: 4, tasks: 20 }
-    ];
-    demoUsers.forEach(u => this.addRow(tbody, u));
-  },
-
-  addRow(tbody, user) {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>\${user.username}</td>
-      <td>\${user.email}</td>
-      <td>\${user.xp}</td>
-      <td>\${this.getLevel(user.xp)}</td>
-      <td>\${user.completedTasks ? user.completedTasks.length : 0}</td>
-    `;
-    tbody.appendChild(tr);
-  },
-
-  getLevel(xp) {
-    if (xp >= 600) return 5;
-    if (xp >= 400) return 4;
-    if (xp >= 250) return 3;
-    if (xp >= 100) return 2;
-    return 1;
-  },
-
-  exportCSV() {
-    let csv = 'Ник,Email,XP,Уровень,Заданий\n';
-    // Логика экспорта (упрощенная)
-    alert('CSV файл скачан бы, если бы был сервер. Данные скопированы в консоль.');
-    console.log('CSV Data:', csv);
-  }
-};
-
-// Запуск при загрузке
-document.addEventListener('DOMContentLoaded', () => Admin.init());
+const $=s=>document.querySelector(s);let data=null;const api=async(url,opts={})=>{const r=await fetch(url,{...opts,headers:{'Content-Type':'application/json'}});const d=await r.json();if(!r.ok)throw Error(d.error||'Ошибка');return d;};
+$('#loginBtn').onclick=async()=>{try{await api('/api/admin/login',{method:'POST',body:JSON.stringify({password:$('#password').value})});$('#login').classList.add('hidden');$('#dashboard').classList.remove('hidden');await load();}catch(e){$('#loginMsg').textContent=e.message;}};
+async function load(){try{data=await api('/api/admin/data');const users=data.users||[],subs=data.submissions||[];$('#usersN').textContent=users.length;$('#pendingN').textContent=subs.filter(s=>s.status==='pending').length;$('#approvedN').textContent=subs.filter(s=>s.status==='approved').length;$('#xpN').textContent=users.reduce((a,u)=>a+(u.xp||0),0);renderQueue();renderPeople();}catch(e){alert(e.message);}}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderQueue(){const q=data.submissions.filter(s=>s.status==='pending');$('#queue').innerHTML=q.length?`<table><thead><tr><th>УЧАСТНИК</th><th>ЗАДАНИЕ</th><th>ПОДТВЕРЖДЕНИЕ</th><th>ДАТА</th><th>ДЕЙСТВИЯ</th></tr></thead><tbody>${q.map(s=>{const u=data.users.find(x=>x.id===s.user_id),t=data.tasks.find(x=>x.id===s.task_id);return `<tr><td>${esc(u?.nickname||u?.first_name||s.user_id)}<br><small>@${esc(u?.telegram_username||'—')}</small></td><td>${esc(t?.title||s.task_id)}<br><b>+${t?.xp||0} XP</b></td><td><div class="proof">${esc(s.proof||'Без текста')}</div></td><td>${new Date(s.created_at).toLocaleString('ru-RU')}</td><td><button class="action" data-review="${s.id}" data-decision="approved">Одобрить</button><button class="action no" data-review="${s.id}" data-decision="rejected">Отклонить</button></td></tr>`}).join('')}</tbody></table>`:'<p>Новых заявок нет 🎉</p>';$('#queue').querySelectorAll('[data-review]').forEach(b=>b.onclick=async()=>{const note=b.dataset.decision==='rejected'?prompt('Причина отклонения (необязательно):')||'':'Одобрено';try{await api('/api/admin/review',{method:'POST',body:JSON.stringify({submissionId:b.dataset.review,decision:b.dataset.decision,note})});await load();}catch(e){alert(e.message);}});}
+function renderPeople(){const q=$('#search').value.toLowerCase();const users=data.users.filter(u=>(u.nickname||u.first_name||'').toLowerCase().includes(q)||(u.telegram_username||'').toLowerCase().includes(q));$('#people').innerHTML=`<table><thead><tr><th>УЧАСТНИК</th><th>TELEGRAM ID</th><th>XP</th><th>ВЫПОЛНЕНО</th><th>ОЖИДАЕТ</th><th>РЕГИСТРАЦИЯ</th></tr></thead><tbody>${users.map(u=>{const ss=data.submissions.filter(s=>s.user_id===u.id);return `<tr><td>${esc(u.avatar)} ${esc(u.nickname||u.first_name||'Без ника')}<br><small>@${esc(u.telegram_username||'—')}</small></td><td>${u.id}</td><td><b>${u.xp}</b></td><td>${ss.filter(s=>s.status==='approved').length}</td><td>${ss.filter(s=>s.status==='pending').length}</td><td>${new Date(u.created_at).toLocaleDateString('ru-RU')}</td></tr>`}).join('')}</tbody></table>`;}
+$('#refresh').onclick=load;$('#search').oninput=renderPeople;
